@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a006532
 import Mathlib
+open Finset
+open Nat
 
 -- Problem: A006532: Infinitely Many Numbers Whose Sum of Divisors Is a Square.
 -- Upstream: formal-conjectures statements/oeis-a006532.lean:0 (declaration OMA.S_oeis_a006532.main)
@@ -28,7 +30,7 @@ theorem isSquare_of_even (m : ℕ) (hm : m ≠ 0) (h : ∀ p, Even (m.factorizat
     IsSquare m := by
   refine ⟨m.factorization.prod (fun p k => p ^ (k / 2)), ?_⟩
   calc m = m.factorization.prod (fun p k => p ^ k) :=
-        (Nat.prod_factorization_pow_eq_self hm).symm
+        (prod_factorization_pow_eq_self hm).symm
     _ = m.factorization.prod (fun p k => p ^ (k / 2) * p ^ (k / 2)) := by
         refine Finsupp.prod_congr (fun p _ => ?_)
         show p ^ m.factorization p = p ^ (m.factorization p / 2) * p ^ (m.factorization p / 2)
@@ -44,7 +46,7 @@ def pat (B T : Finset ℕ) : Finset ℕ :=
 
 theorem mem_pat {B T : Finset ℕ} {l : ℕ} :
     l ∈ pat B T ↔ l ∈ B ∧ Odd (∑ p ∈ T, (p + 1).factorization l) :=
-  Finset.mem_filter
+  mem_filter
 
 theorem pigeon (A B : Finset ℕ)
     (hAB : ∀ p ∈ A, ∀ l : ℕ, l.Prime → l ∣ p + 1 → l ∈ B) (hcard : B.card < A.card) :
@@ -52,36 +54,36 @@ theorem pigeon (A B : Finset ℕ)
   classical
   have hmaps : Set.MapsTo (pat B) (A.powerset : Set (Finset ℕ)) (B.powerset : Set (Finset ℕ)) := by
     intro T _
-    exact Finset.mem_coe.2 (Finset.mem_powerset.2 (Finset.filter_subset _ _))
+    exact mem_coe.2 (mem_powerset.2 (filter_subset _ _))
   have hc : B.powerset.card < A.powerset.card := by
-    rw [Finset.card_powerset, Finset.card_powerset]
+    rw [card_powerset, card_powerset]
     exact Nat.pow_lt_pow_right (by norm_num) hcard
-  obtain ⟨T1, h1, T2, h2, hne, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hc hmaps
-  have h1' := Finset.mem_powerset.1 h1
-  have h2' := Finset.mem_powerset.1 h2
+  obtain ⟨T1, h1, T2, h2, hne, heq⟩ := exists_ne_map_eq_of_card_lt_of_maps_to hc hmaps
+  have h1' := mem_powerset.1 h1
+  have h2' := mem_powerset.1 h2
   refine ⟨(T1 \ T2) ∪ (T2 \ T1), ?_, ?_, ?_⟩
   · intro x hx
-    rcases Finset.mem_union.1 hx with h | h
-    · exact h1' (Finset.mem_sdiff.1 h).1
-    · exact h2' (Finset.mem_sdiff.1 h).1
-  · rw [Finset.nonempty_iff_ne_empty]
+    rcases mem_union.1 hx with h | h
+    · exact h1' (mem_sdiff.1 h).1
+    · exact h2' (mem_sdiff.1 h).1
+  · rw [nonempty_iff_ne_empty]
     intro he
     apply hne
-    obtain ⟨ha, hb⟩ := Finset.union_eq_empty.1 he
-    exact Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.1 ha)
-      (Finset.sdiff_eq_empty_iff_subset.1 hb)
+    obtain ⟨ha, hb⟩ := union_eq_empty.1 he
+    exact Subset.antisymm (sdiff_eq_empty_iff_subset.1 ha)
+      (sdiff_eq_empty_iff_subset.1 hb)
   · apply isSquare_of_even
-    · exact Finset.prod_ne_zero_iff.2 (fun p _ => Nat.add_one_ne_zero p)
+    · exact prod_ne_zero_iff.2 (fun p _ => add_one_ne_zero p)
     · intro l
-      rw [Nat.factorization_prod (fun p _ => Nat.add_one_ne_zero p), Finsupp.finsetSum_apply]
+      rw [factorization_prod (fun p _ => add_one_ne_zero p), Finsupp.finsetSum_apply]
       have hdisj : Disjoint (T1 \ T2) (T2 \ T1) := disjoint_sdiff_sdiff
-      rw [Finset.sum_union hdisj]
+      rw [sum_union hdisj]
       by_cases hl : l ∈ B
       · have e1 : ∑ p ∈ T1 ∩ T2, (p + 1).factorization l + ∑ p ∈ T1 \ T2, (p + 1).factorization l
-            = ∑ p ∈ T1, (p + 1).factorization l := Finset.sum_inter_add_sum_sdiff T1 T2 _
+            = ∑ p ∈ T1, (p + 1).factorization l := sum_inter_add_sum_sdiff T1 T2 _
         have e2 : ∑ p ∈ T2 ∩ T1, (p + 1).factorization l + ∑ p ∈ T2 \ T1, (p + 1).factorization l
-            = ∑ p ∈ T2, (p + 1).factorization l := Finset.sum_inter_add_sum_sdiff T2 T1 _
-        rw [Finset.inter_comm] at e2
+            = ∑ p ∈ T2, (p + 1).factorization l := sum_inter_add_sum_sdiff T2 T1 _
+        rw [inter_comm] at e2
         have hmem : l ∈ pat B T1 ↔ l ∈ pat B T2 := by rw [heq]
         rw [mem_pat, mem_pat] at hmem
         have ho : Odd (∑ p ∈ T1, (p + 1).factorization l) ↔
@@ -91,27 +93,27 @@ theorem pigeon (A B : Finset ℕ)
             exact (hmem.1 ⟨hl, h⟩).2
           · intro h
             exact (hmem.2 ⟨hl, h⟩).2
-        rw [Nat.odd_iff, Nat.odd_iff] at ho
-        rw [Nat.even_iff]
+        rw [odd_iff, odd_iff] at ho
+        rw [even_iff]
         omega
       · have hz : ∀ p ∈ A, (p + 1).factorization l = 0 := by
           intro p hp
           by_cases hlp : l.Prime
-          · exact Nat.factorization_eq_zero_of_not_dvd (fun hd => hl (hAB p hp l hlp hd))
-          · exact Nat.factorization_eq_zero_of_not_prime _ hlp
-        rw [Finset.sum_eq_zero (fun p hp => hz p (h1' (Finset.mem_sdiff.1 hp).1)),
-          Finset.sum_eq_zero (fun p hp => hz p (h2' (Finset.mem_sdiff.1 hp).1))]
+          · exact factorization_eq_zero_of_not_dvd (fun hd => hl (hAB p hp l hlp hd))
+          · exact factorization_eq_zero_of_not_prime _ hlp
+        rw [sum_eq_zero (fun p hp => hz p (h1' (mem_sdiff.1 hp).1)),
+          sum_eq_zero (fun p hp => hz p (h2' (mem_sdiff.1 hp).1))]
         exact ⟨0, rfl⟩
 
 /-- The primes up to `X`. -/
-def P (X : ℕ) : Finset ℕ := (Finset.range (X + 1)).filter Nat.Prime
+def P (X : ℕ) : Finset ℕ := (range (X + 1)).filter Nat.Prime
 
 /-- The number of primes up to `X`. -/
 def c (X : ℕ) : ℕ := (P X).card
 
 theorem mem_P {X p : ℕ} : p ∈ P X ↔ p ≤ X ∧ p.Prime := by
   unfold P
-  rw [Finset.mem_filter, Finset.mem_range]
+  rw [mem_filter, mem_range]
   constructor
   · rintro ⟨h1, h2⟩
     exact ⟨by omega, h2⟩
@@ -119,30 +121,30 @@ theorem mem_P {X p : ℕ} : p ∈ P X ↔ p ≤ X ∧ p.Prime := by
     exact ⟨by omega, h2⟩
 
 theorem cheb (n : ℕ) (hn : 4 ≤ n) : 4 ^ n < n * (2 * n) ^ c (2 * n) := by
-  have h1 := Nat.four_pow_lt_mul_centralBinom n hn
-  have h2 : Nat.centralBinom n ≤ (2 * n) ^ c (2 * n) := by
-    have h3 : ∏ p ∈ Finset.range (2 * n + 1), p ^ (Nat.centralBinom n).factorization p
-        = ∏ p ∈ P (2 * n), p ^ (Nat.centralBinom n).factorization p := by
+  have h1 := four_pow_lt_mul_centralBinom n hn
+  have h2 : centralBinom n ≤ (2 * n) ^ c (2 * n) := by
+    have h3 : ∏ p ∈ range (2 * n + 1), p ^ (centralBinom n).factorization p
+        = ∏ p ∈ P (2 * n), p ^ (centralBinom n).factorization p := by
       unfold P
       symm
-      apply Finset.prod_filter_of_ne
+      apply prod_filter_of_ne
       intro p _ hp
       by_contra hnp
       apply hp
-      rw [Nat.factorization_eq_zero_of_not_prime _ hnp, pow_zero]
-    have h4 : ∏ p ∈ P (2 * n), p ^ (Nat.centralBinom n).factorization p
+      rw [factorization_eq_zero_of_not_prime _ hnp, pow_zero]
+    have h4 : ∏ p ∈ P (2 * n), p ^ (centralBinom n).factorization p
         ≤ (2 * n) ^ c (2 * n) := by
       unfold c
-      apply Finset.prod_le_pow_card
+      apply prod_le_pow_card
       intro p _
-      exact Nat.pow_factorization_choose_le (by omega)
-    calc Nat.centralBinom n
-        = ∏ p ∈ Finset.range (2 * n + 1), p ^ (Nat.centralBinom n).factorization p :=
-          (Nat.prod_pow_factorization_centralBinom n).symm
-      _ = ∏ p ∈ P (2 * n), p ^ (Nat.centralBinom n).factorization p := h3
+      exact pow_factorization_choose_le (by omega)
+    calc centralBinom n
+        = ∏ p ∈ range (2 * n + 1), p ^ (centralBinom n).factorization p :=
+          (prod_pow_factorization_centralBinom n).symm
+      _ = ∏ p ∈ P (2 * n), p ^ (centralBinom n).factorization p := h3
       _ ≤ (2 * n) ^ c (2 * n) := h4
-  calc 4 ^ n < n * Nat.centralBinom n := h1
-    _ ≤ n * (2 * n) ^ c (2 * n) := Nat.mul_le_mul_left n h2
+  calc 4 ^ n < n * centralBinom n := h1
+    _ ≤ n * (2 * n) ^ c (2 * n) := mul_le_mul_left n h2
 
 theorem cheb2 (i : ℕ) (hi : 2 ≤ i) : 2 * 2 ^ i < i + (i + 1) * c (2 * 2 ^ i) := by
   have h4 : 4 ≤ 2 ^ i := by
@@ -159,7 +161,7 @@ theorem cheb2 (i : ℕ) (hi : 2 ≤ i) : 2 * 2 ^ i < i + (i + 1) * c (2 * 2 ^ i)
 
 theorem c_one : c 1 = 0 := by
   unfold c
-  rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+  rw [Finset.card_eq_zero, eq_empty_iff_forall_notMem]
   intro p hp
   obtain ⟨h1, h2⟩ := mem_P.1 hp
   have := h2.two_le
@@ -169,7 +171,7 @@ theorem c_pow (K : ℕ) (h : ∀ Y, c (2 * Y) ≤ c Y + K) (i : ℕ) : c (2 ^ i)
   induction i with
   | zero =>
     rw [pow_zero, c_one]
-    exact Nat.zero_le _
+    exact zero_le _
   | succ i ih =>
     rw [pow_succ']
     have h1 := h (2 ^ i)
@@ -178,11 +180,11 @@ theorem c_pow (K : ℕ) (h : ∀ Y, c (2 * Y) ≤ c Y + K) (i : ℕ) : c (2 ^ i)
       _ = K * (i + 1) := by ring
 
 theorem cube_le (j : ℕ) (hj : 10 ≤ j) : j ^ 3 ≤ 2 ^ j := by
-  induction j, hj using Nat.le_induction with
+  induction j, hj using le_induction with
   | base => norm_num
   | succ j hj ih =>
-    have h1 : 10 * (j * j) ≤ j * (j * j) := Nat.mul_le_mul_right (j * j) hj
-    have h2 : j ≤ j * j := Nat.le_mul_self j
+    have h1 : 10 * (j * j) ≤ j * (j * j) := mul_le_mul_right (j * j) hj
+    have h2 : j ≤ j * j := le_mul_self j
     have e1 : (j + 1) ^ 3 = j * (j * j) + 3 * (j * j) + 3 * j + 1 := by ring
     have e2 : j ^ 3 = j * (j * j) := by ring
     have e3 : 2 ^ (j + 1) = 2 * 2 ^ j := by ring
@@ -201,7 +203,7 @@ theorem exists_many (K : ℕ) : ∃ Y, c Y + K < c (2 * Y) := by
   have h5 : (K + 9 + 1) * c (2 ^ (K + 10)) ≤ (K + 10) * (K * (K + 10)) :=
     Nat.mul_le_mul (by omega) hc
   have e3 : (K + 10) ^ 3 = (K + 10) * (K * (K + 10)) + 10 * ((K + 10) * (K + 10)) := by ring
-  have h7 : K + 10 ≤ (K + 10) * (K + 10) := Nat.le_mul_self (K + 10)
+  have h7 : K + 10 ≤ (K + 10) * (K + 10) := le_mul_self (K + 10)
   have h6 : K + 9 + (K + 10) * (K * (K + 10)) ≤ (K + 10) ^ 3 := by
     rw [e3]
     omega
@@ -215,7 +217,7 @@ theorem main_step (N : ℕ) :
   have hAmem : ∀ p ∈ (P (2 * Y)).filter (fun p => N + 2 < p),
       p.Prime ∧ p ≤ 2 * Y ∧ N + 2 < p := by
     intro p hp
-    obtain ⟨h1, h2⟩ := Finset.mem_filter.1 hp
+    obtain ⟨h1, h2⟩ := mem_filter.1 hp
     obtain ⟨h3, h4⟩ := mem_P.1 h1
     exact ⟨h4, h3, h2⟩
   have hcard : (P Y).card < ((P (2 * Y)).filter (fun p => N + 2 < p)).card := by
@@ -223,10 +225,10 @@ theorem main_step (N : ℕ) :
       intro p hp
       obtain ⟨h3, h4⟩ := mem_P.1 hp
       by_cases h : N + 2 < p
-      · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨hp, h⟩)
-      · exact Finset.mem_union_right _ (mem_P.2 ⟨by omega, h4⟩)
-    have h1 := Finset.card_le_card hsub
-    have h2 := Finset.card_union_le ((P (2 * Y)).filter (fun p => N + 2 < p)) (P (N + 2))
+      · exact mem_union_left _ (mem_filter.2 ⟨hp, h⟩)
+      · exact mem_union_right _ (mem_P.2 ⟨by omega, h4⟩)
+    have h1 := card_le_card hsub
+    have h2 := card_union_le ((P (2 * Y)).filter (fun p => N + 2 < p)) (P (N + 2))
     unfold c at hY
     omega
   have hfac : ∀ p ∈ (P (2 * Y)).filter (fun p => N + 2 < p),
@@ -241,26 +243,26 @@ theorem main_step (N : ℕ) :
       · omega
       · exact h
     have hk2 : 2 ≤ k := by
-      rcases Nat.lt_or_ge k 2 with h | h
+      rcases lt_or_ge k 2 with h | h
       · exfalso
         interval_cases k
         · omega
         · rcases hl.eq_two_or_odd with h2 | h2 <;> omega
       · exact h
-    have h3 := Nat.mul_le_mul_left l hk2
+    have h3 := mul_le_mul_left l hk2
     omega
   obtain ⟨T, hTA, hTne, hsq⟩ := pigeon _ (P Y) hfac hcard
   have hprime : ∀ p ∈ T, p.Prime := fun p hp => (hAmem p (hTA hp)).1
-  have hpos : 0 < ∏ p ∈ T, p := Finset.prod_pos (fun p hp => (hprime p hp).pos)
+  have hpos : 0 < ∏ p ∈ T, p := prod_pos (fun p hp => (hprime p hp).pos)
   refine ⟨∏ p ∈ T, p, ?_, hpos, ?_⟩
   · obtain ⟨p0, hp0⟩ := hTne
     have h1 := (hAmem p0 (hTA hp0)).2.2
-    have h2 : p0 ≤ ∏ p ∈ T, p := Nat.le_of_dvd hpos (Finset.dvd_prod_of_mem _ hp0)
+    have h2 : p0 ≤ ∏ p ∈ T, p := le_of_dvd hpos (dvd_prod_of_mem _ hp0)
     omega
   · rw [ArithmeticFunction.IsMultiplicative.map_prod_of_prime
       ArithmeticFunction.isMultiplicative_sigma T hprime]
     have e : ∏ p ∈ T, ArithmeticFunction.sigma 1 p = ∏ p ∈ T, (p + 1) := by
-      refine Finset.prod_congr rfl (fun p hp => ?_)
+      refine prod_congr rfl (fun p hp => ?_)
       rw [ArithmeticFunction.sigma_one_apply, (hprime p hp).sum_divisors]
     rw [e]
     exact hsq
